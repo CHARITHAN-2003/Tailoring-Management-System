@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>Workers — {{ shop_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #192841; --surface: #1f3252; --surface2: #28406a;
+            --border: rgba(247,231,206,0.2); --text: #f7e7ce; --muted: #b8a888;
+            --gold: #d9b878; --gold-light: #f7e7ce; --input-bg: #14213a;
+            --red: #f43f5e; --green: #10b981;
+        }
+        body.light {
+            --bg: #f7e7ce; --surface: #ffffff; --surface2: #f2e2c0;
+            --border: rgba(247,231,206,0.2); --text: #192841; --muted: #5c5240;
+            --gold: #192841; --gold-light: #2c4165; --input-bg: #ffffff;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); padding: 40px 24px; transition: background 0.3s, color 0.3s; }
+        .container { max-width: 1400px; margin: 0 auto; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 32px; }
+        .title p { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--gold); letter-spacing: 0.2em; text-transform: uppercase; }
+        .title h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; color: var(--gold-light); margin-top: 4px; }
+        .back-link { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); text-decoration: none; border: 1px solid var(--border); padding: 10px 18px; border-radius: 4px; transition: all 0.2s; }
+        .back-link:hover { border-color: var(--gold); color: var(--gold); }
+
+        .flash { padding: 12px 18px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; border-left: 3px solid; margin-bottom: 22px; }
+        .flash.error   { background: rgba(244,63,94,0.1); border-color: var(--red); color: #fb7185; }
+        .flash.success { background: rgba(16,185,129,0.1); border-color: var(--green); color: #34d399; }
+        .flash.info    { background: rgba(247,231,206,0.1); border-color: var(--gold); color: var(--gold-light); }
+
+        .section-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
+        .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+        /* Add worker form */
+        .add-worker-box { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 24px; margin-bottom: 40px; }
+        .add-worker-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 16px; align-items: end; }
+        .field label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+        .field input, .field select {
+            width: 100%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
+            padding: 12px 14px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; outline: none;
+        }
+        .field input:focus, .field select:focus { border-color: var(--gold); }
+        .btn-primary {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase;
+            background: var(--gold); color: #192841; border: none; padding: 13px 24px; border-radius: 4px; cursor: pointer;
+            font-weight: 600; white-space: nowrap; transition: opacity 0.2s;
+        }
+        .btn-primary:hover { opacity: 0.88; }
+
+        /* Workers table */
+        table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+        th { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; text-transform: uppercase; color: var(--muted); padding: 12px 16px; background: var(--surface2); text-align: left; }
+        td { padding: 14px 16px; border-bottom: 1px solid rgba(247,231,206,0.05); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; }
+        tr.worker-row { cursor: pointer; transition: background 0.15s; }
+        tr.worker-row:hover { background: var(--surface2); }
+        .maker-badge { padding: 3px 10px; border-radius: 3px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; background: rgba(247,231,206,0.12); color: var(--gold-light); letter-spacing: 0.05em; }
+        .amt-pos { color: #34d399; }
+        .amt-neg { color: #fb7185; }
+        .empty-state { text-align: center; color: var(--muted); padding: 36px; }
+        @media (max-width: 640px) {
+            body { padding: 20px 14px; }
+            .header { flex-direction: column; align-items: flex-start; gap: 12px; }
+            .title h1 { font-size: 1.4rem; }
+            .add-worker-grid { grid-template-columns: 1fr; }
+            table, thead, tbody, tr { display: block; width: 100%; }
+            thead tr { display: none; }
+            tbody tr { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 12px; padding: 10px 14px; background: var(--surface); }
+            td { display: flex; justify-content: space-between; align-items: center; border: none; padding: 8px 0; font-size: 0.8rem; }
+            td:not(:last-child) { border-bottom: 1px solid rgba(247,231,206,0.06); }
+            td::before { content: attr(data-label); font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+        }
+    </style>
+</head>
+<body class="{{ current_theme }}">
+<div class="container">
+    <div class="header">
+        <div class="title">
+            <h1><p>{{ shop_name }} Owners</p></h1>
+            <h1>Workers Management</h1>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="back-link">← Dashboard</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="flash {{ category }}">▸ {{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="section-title">✦ Add New Worker</div>
+    <div class="add-worker-box">
+        <form method="POST" action="{{ url_for('workers') }}">
+            <div class="add-worker-grid">
+                <div class="field">
+                    <label>Worker Name *</label>
+                    <input type="text" name="name" placeholder="Full name" required>
+                </div>
+                <div class="field">
+                    <label>Maker Type *</label>
+                    <select name="maker" required>
+                        <option value="" disabled selected>— Select —</option>
+                        <option value="Shirt Maker">Shirt Maker</option>
+                        <option value="Pant Maker">Pant Maker</option>
+                        <option value="Cutter">Cutter</option>
+                        <option value="Suit Maker">Suit Maker</option>
+                        <option value="Kurtha Maker">Kurtha Maker</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Mobile Number</label>
+                    <input type="text" name="number" placeholder="10-digit number" maxlength="10">
+                </div>
+                <button type="submit" class="btn-primary">✦ Add Worker</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="section-title">⌗ All Workers</div>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Maker Type</th>
+                <th>Number</th>
+
+            </tr>
+        </thead>
+        <tbody>
+            {% if workers %}
+                {% for w in workers %}
+                <tr class="worker-row" onclick="window.location.href='{{ url_for('worker_detail', worker_id=w['WorkerID']) }}'">
+                    <td data-label="ID" style="color:var(--gold);">#{{ w['WorkerID'] }}</td>
+                    <td data-label="Name" style="font-weight:600;">{{ w['Name'] }}</td>
+                    <td data-label="Maker"><span class="maker-badge">{{ w['Maker'] }}</span></td>
+                    <td data-label="Number">{{ w['Number'] or '—' }}</td>
+                   
+                {% endfor %}
+            {% else %}
+                <tr><td colspan="7" class="empty-state">No workers added yet. Use the form above to add your first worker.</td></tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>Invoice #{{ bill['BillID'] }} — Read Only</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #192841; --surface: #1f3252; --surface2: #28406a;
+            --border: rgba(247,231,206,0.2); --text: #f7e7ce; --muted: #b8a888;
+            --gold: #d9b878; --gold-light: #f7e7ce;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); padding: 40px 24px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 24px; }
+        .title h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; color: var(--gold-light); }
+        .back-btn { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--muted); text-decoration: none; border: 1px solid var(--border); padding: 8px 16px; border-radius: 4px; }
+        .back-btn:hover { color: var(--gold); border-color: var(--gold); }
+        
+        .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+        .meta-card { background: var(--surface); border: 1px solid var(--border); padding: 14px; border-radius: 4px; }
+        .meta-line { margin-bottom: 6px; }
+        .meta-line span { color: var(--muted); }
+
+        table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 20px; }
+        th { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; text-transform: uppercase; color: var(--muted); padding: 10px 14px; background: var(--surface2); text-align: left; }
+        td { padding: 12px 14px; border-bottom: 1px solid rgba(247,231,206,0.05); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+
+        .summary-box { background: var(--surface); border: 1px solid var(--border); padding: 16px; border-radius: 4px; width: 50%; margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; }
+        .summary-row { display: flex; justify-content: space-between; padding: 6px 0; }
+        .summary-row.total { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 10px; font-size: 1.05rem; font-weight: bold; color: var(--gold); }
+        @media (max-width: 640px) {
+            body { padding: 24px 14px; }
+            .header { flex-direction: column; align-items: flex-start; gap: 12px; }
+            .title h1 { font-size: 1.3rem; }
+            .meta-grid { grid-template-columns: 1fr; }
+            table { display: block; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+            table thead, table tbody { display: table; width: 100%; }
+            .summary-box { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div class="title">
+            <h1><p style="font-family:'JetBrains Mono',monospace; font-size:1.2rem; color:var(--gold); letter-spacing:0.2em;">{{ shop_name }} Customers Portal</p></h1>
+            <h1>Invoice Statement #{{ bill['BillID'] }}</h1>
+        </div>
+        <a href="{{ url_for('customer_dashboard') }}" class="back-btn">← Back to Dashboard</a>
+    </div>
+
+    <div class="meta-grid">
+        <div class="meta-card">
+            <div class="meta-line"><span>Customer:</span> {{ customer['Name'] }}</div>
+            <div class="meta-line"><span>Account:</span> #{{ customer['CustID'] }}</div>
+            <div class="meta-line"><span>Contact:</span> {{ customer['Mobile'] }}</div>
+        </div>
+        <div class="meta-card">
+            <div class="meta-line"><span>Billed Date:</span> {{ bill['Date'] }}</div>
+            <div class="meta-line"><span>Handover Date:</span> {{ bill['Delivery_Date'] or '—' }}</div>
+            <div class="meta-line"><span>Book Ref No:</span> {{ bill['Bill_Book_No'] or '—' }}</div>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Item Description</th>
+                <th class="text-center">Quantity</th>
+                <th class="text-right">Unit Price</th>
+                <th class="text-right">Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set items = [
+                ('Shirt',  bill['Shirt_Q'],  bill['Shirt_P']),
+                ('Pant',   bill['Pant_Q'],   bill['Pant_P']),
+                ('Suit',   bill['Suit_Q'],   bill['Suit_P']),
+                ('Kurtha', bill['Kurtha_Q'], bill['Kurtha_P'])
+            ] %}
+            {% for label, q, p in items %}
+                {% if q and q > 0 %}
+                <tr>
+                    <td>{{ label }}</td>
+                    <td class="text-center">{{ q }}</td>
+                    <td class="text-right">₹{{ "%.2f"|format(p) }}</td>
+                    <td class="text-right">₹{{ "%.2f"|format(q * p) }}</td>
+                </tr>
+                {% endif %}
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="summary-box">
+        <div class="summary-row">
+            <span>Tailoring Total:</span>
+            <span>₹{{ "%.2f"|format(bill['Total_Amount']) }}</span>
+        </div>
+        {% if bill['Cloth_Price'] and bill['Cloth_Price'] > 0 %}
+        <div class="summary-row">
+            <span>Cloth Charge (+):</span>
+            <span>₹{{ "%.2f"|format(bill['Cloth_Price']) }}</span>
+        </div>
+        {% endif %}
+        {% if bill['Discount'] and bill['Discount'] > 0 %}
+        <div class="summary-row" style="color: #34d399;">
+            <span>Discount (-):</span>
+            <span>₹{{ "%.2f"|format(bill['Discount']) }}</span>
+        </div>
+        {% endif %}
+        <div class="summary-row">
+            <span>Amount Paid:</span>
+            <span style="color: #34d399;">₹{{ "%.2f"|format(bill['Paid_Amount']) }}</span>
+        </div>
+        <div class="summary-row total">
+            <span>Balance Due:</span>
+            <span style="{{ 'color:#fb7185;' if bill['Balance_Due'] > 0 else 'color:#34d399;' }}">
+                ₹{{ "%.2f"|format(bill['Balance_Due']) }}
+            </span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

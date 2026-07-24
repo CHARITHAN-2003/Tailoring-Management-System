@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tailoring Management System Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        :root {
+            --gold: #d9b878; --gold-light: #f7e7ce; --gold-dim: rgba(247,231,206,0.1);
+            --bg: #192841; --surface: #1f3252; --surface2: #28406a;
+            --border: rgba(247,231,206,0.2); --text: #f7e7ce; --muted: #b8a888;
+            --input-bg: #14213a;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        
+        body {
+            background: var(--bg); color: var(--text);
+            display: flex; align-items: center; justify-content: center;
+            height: 100vh; overflow: hidden; position: relative;
+        }
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 59px, var(--border) 59px, var(--border) 60px), 
+                        repeating-linear-gradient(90deg, transparent, transparent 59px, var(--border) 59px, var(--border) 60px);
+            pointer-events: none; opacity: 0.15; z-index: 0;
+        }
+
+        .flash-container {
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 9999; width: 100%; max-width: 100%;
+        }
+        .flash { padding: 12px 16px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; border-left: 4px solid #f43f5e; background: rgba(244,63,94,0.15); color: #fb7185; margin-bottom: 8px; text-align: center; }
+
+        .container {
+            background-color: var(--surface); border: 1px solid var(--border);
+            border-radius: 16px; box-shadow: 0 24px 64px rgba(15, 20, 35, 0.5);
+            position: relative; overflow: hidden; width: 850px; max-width: 100%; min-height: 550px; z-index: 10;
+        }
+
+        .form-container { position: absolute; top: 0; height: 100%; transition: all 0.6s ease-in-out; }
+        .sign-in { left: 0; width: 50%; z-index: 2; }
+        .container.active .sign-in { transform: translateX(100%); opacity: 0; z-index: 1; }
+        
+        .sign-up { left: 0; width: 50%; opacity: 0; z-index: 1; }
+        .container.active .sign-up { transform: translateX(100%); opacity: 1; z-index: 5; animation: move 0.6s; }
+
+        @keyframes move {
+            0%, 49.99% { opacity: 0; z-index: 1; }
+            50%, 100% { opacity: 1; z-index: 5; }
+        }
+
+        .container form {
+            background-color: var(--surface); display: flex; align-items: center;
+            justify-content: center; flex-direction: column; padding: 0 40px; height: 100%;
+        }
+
+        .logo-name { font-size: 1.5rem; font-weight: 800; background: linear-gradient(135deg, #f7e7ce 0%, #f7e7ce 55%, #d9b878 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-transform: uppercase; margin-bottom: 5px; }
+        .divider { width: 40px; height: 2px; margin: 4px auto 15px; background: linear-gradient(90deg, #e546d0, var(--gold)); border-radius: 2px; }
+
+        .type-tabs { display: flex; gap: 6px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 6px; width: 100%; }
+        .type-tab { flex: 1; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; letter-spacing: 0.05em; text-transform: uppercase; padding: 6px; border: 1px solid var(--border); color: var(--muted); background: transparent; cursor: pointer; border-radius: 4px; }
+        .type-tab.active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold-light); }
+
+        .field { width: 100%; margin-bottom: 12px; text-align: left; }
+        .field label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+        .field input, .field select { width: 100%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
+        .field input:focus, .field select:focus { border-color: var(--gold); }
+        .field select option { background: var(--surface2); color: var(--text); }
+        
+        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+        .field-hint { font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; color: var(--muted); margin-top: 3px; line-height: 1.2; }
+
+        .password-wrap { position: relative; width: 100%; }
+        .password-wrap input { padding-right: 40px; }
+        .pwd-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); cursor: pointer; }
+
+        .container button {
+            background-color: var(--gold); color: #192841; font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+            padding: 12px 40px; border: 1px solid transparent; border-radius: 6px; margin-top: 10px; cursor: pointer; transition: transform 0.1s;
+        }
+        .container button:active { transform: scale(0.98); }
+        .container button.hidden { background-color: transparent; border-color: #fff; color: #fff; }
+
+        .forgot-link { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--muted); text-decoration: none; margin-top: 8px; }
+        .forgot-link:hover { color: var(--gold-light); }
+
+        .toggle-container {
+            position: absolute; top: 0; left: 50%; width: 50%; height: 100%;
+            overflow: hidden; transition: all 0.6s ease-in-out; border-radius: 120px 0 0 80px; z-index: 1000;
+        }
+        .container.active .toggle-container { transform: translateX(-100%); border-radius: 0 120px 80px 0; }
+
+        .toggle {
+            background: linear-gradient(135deg, #0f1a30 0%, #192841 45%, #d9b878 100%);
+            color: #fff; position: relative; left: -100%; height: 100%; width: 200%;
+            transform: translateX(0); transition: all 0.6s ease-in-out;
+        }
+        .container.active .toggle { transform: translateX(50%); }
+
+        .toggle-panel {
+            position: absolute; width: 50%; height: 100%;
+            display: flex; align-items: center; justify-content: center; flex-direction: column;
+            padding: 0 40px; text-align: center; top: 0; transition: all 0.6s ease-in-out;
+        }
+        .toggle-panel h1 { font-size: 2rem; font-weight: 800; margin-bottom: 10px; }
+        .toggle-panel p { font-size: 0.85rem; line-height: 1.4; margin-bottom: 20px; opacity: 0.9; }
+
+        .toggle-left { transform: translateX(-200%); }
+        .container.active .toggle-left { transform: translateX(0); }
+        .toggle-right { right: 0; transform: translateX(0); }
+        .container.active .toggle-right { transform: translateX(200%); }
+        @media (max-width: 700px) {
+            body { height: auto; min-height: 100vh; overflow-y: auto; padding: 30px 16px; }
+            .container {
+                width: 100%; max-width: 420px; min-height: auto;
+                display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(15,20,35,0.5);
+            }
+            .form-container {
+                position: static; width: 100%; height: auto; padding: 0;
+                transform: none !important; opacity: 1 !important; z-index: auto !important; animation: none !important;
+            }
+            .sign-in { order: 1; display: block; }
+            .sign-up { order: 1; display: none; }
+            .container.active .sign-in { display: none; }
+            .container.active .sign-up { display: block; }
+            .container form { padding: 34px 26px; height: auto; }
+
+            .toggle-container {
+                position: static; width: 100%; height: auto; order: 2;
+                border-radius: 0; transform: none !important;
+            }
+            .toggle { position: static; width: 100%; height: auto; left: 0; transform: none !important; }
+            .toggle-panel {
+                position: static; width: 100%; padding: 22px 26px; transform: none !important;
+                display: none;
+            }
+            .toggle-left { display: flex; }
+            .toggle-right { display: none; }
+            .container.active .toggle-left { display: none; }
+            .container.active .toggle-right { display: flex; }
+            .toggle-panel h1 { font-size: 1.4rem; margin-bottom: 6px; }
+            .toggle-panel p { font-size: 0.8rem; margin-bottom: 12px; }
+        }
+    </style>
+</head>
+<body {% if active_panel == 'register' %}class="active"{% endif %}>
+
+    <div class="flash-container">
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            {% for msg in messages %}<div class="flash">{{ msg }}</div>{% endfor %}
+          {% endif %}
+        {% endwith %}
+    </div>
+    
+    <div class="container" id="container">
+        <!-- REGISTRATION COMPONENT (SIGN UP) -->
+        <div class="form-container sign-up">
+            <form method="POST" action="{{ url_for('register') }}">
+                <div class="logo-name">Tailoring Management System</div>
+                <div class="divider"></div>
+                
+                <div class="field-row">
+                    <div class="field">
+                        <label>Full Name *</label>
+                        <input type="text" name="name" placeholder="Your name" required>
+                    </div>
+                    <div class="field">
+                        <label>Mobile Number *</label>
+                        <input type="text" name="mobile" placeholder="10 digits" maxlength="10" required>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Gmail Address *</label>
+                    <input type="email" name="email" placeholder="name@gmail.com" required>
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label>Shop Name *</label>
+                        <input type="text" name="shop_name" placeholder="Store name" required>
+                    </div>
+                    <div class="field">
+                        <label>Shop Address *</label>
+                        <input type="text" name="address" placeholder="Store address" required>
+                    </div>
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label>Password *</label>
+                        <input type="password" name="password" placeholder="Min 8 chars" required>
+                    </div>
+                    <div class="field">
+                        <label>Confirm *</label>
+                        <input type="password" name="confirm_password" placeholder="Repeat pin" required>
+                    </div>
+                </div>
+
+                <button type="submit">Create Account</button>
+            </form>
+        </div>
+
+        <!-- AUTHENTICATION COMPONENT (SIGN IN) -->
+        <div class="form-container sign-in">
+            <form method="POST" action="{{ url_for('login') }}">
+                <input type="hidden" name="login_type" id="loginTypeField" value="owner">
+                
+                <div class="logo-name">Tailoring Management System</div>
+                <div class="divider"></div>
+
+                <div class="type-tabs">
+                    <button type="button" class="type-tab active" id="tabOwner" onclick="setLoginType('owner')">Owner Login</button>
+                    <button type="button" class="type-tab" id="tabCustomer" onclick="setLoginType('customer')">Customer View</button>
+                </div>
+
+                <div class="field" id="shopSelectionWrapper" style="display: none;">
+                    <label>Select Tailoring Shop *</label>
+                    <select name="owner_id" id="ownerIdField">
+                        <option value="" disabled selected>— Choose Shop —</option>
+                        {% for shop in shops %}
+                            <option value="{{ shop['OwnerID'] }}">{{ shop['ShopName'] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label id="mobileLabel">Owner Mobile Number</label>
+                    <input type="text" name="mobile" placeholder="Enter mobile number" maxlength="10" required>
+                    <div class="field-hint" id="usernameHint">Use your registered storefront number</div>
+                </div>
+                
+                <div class="field">
+                    <label id="passwordLabel">Password</label>
+                    <div class="password-wrap">
+                        <input type="password" name="password" id="pwdInput" placeholder="Enter credentials" required>
+                        <button type="button" class="pwd-toggle" onclick="togglePwd()">👁</button>
+                    </div>
+                    <div class="field-hint" id="passwordHint" style="display:none; color: var(--gold-light);">For customer view, enter the last 4 digits of your phone number</div>
+                </div>
+                
+                <button type="submit">Sign In</button>
+                <a href="{{ url_for('forgot_password') }}" class="forgot-link" id="forgotLink">Forgot Password?</a>
+            </form>
+        </div>
+
+        <!-- SLIDING CONTROL PANELS -->
+        <div class="toggle-container">
+            <div class="toggle">
+                <div class="toggle-panel toggle-left">
+                    <h1>Welcome Back!</h1>
+                    <p>Already running a shop? Log in right here to access your dashboards.</p>
+                    <button class="hidden" id="login">Sign In</button>
+                </div>
+                <div class="toggle-panel toggle-right">
+                    <h1>Hello, Friend!</h1>
+                    <p>Register your tailoring store platform today to manage invoices smoothly.</p>
+                    <button class="hidden" id="register">Sign Up</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const container = document.getElementById('container');
+        const registerBtn = document.getElementById('register');
+        const loginBtn = document.getElementById('login');
+
+        registerBtn.addEventListener('click', () => { container.classList.add("active"); });
+        loginBtn.addEventListener('click', () => { container.classList.remove("active"); });
+
+        function togglePwd() {
+            const inp = document.getElementById('pwdInput');
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+        }
+
+        function setLoginType(type) {
+            document.getElementById('loginTypeField').value = type;
+            document.getElementById('tabOwner').classList.toggle('active', type === 'owner');
+            document.getElementById('tabCustomer').classList.toggle('active', type === 'customer');
+            
+            if (type === 'customer') {
+                document.getElementById('shopSelectionWrapper').style.display = "block";
+                document.getElementById('ownerIdField').required = true;
+                document.getElementById('mobileLabel').innerText = "Customer Mobile Phone";
+                document.getElementById('usernameHint').innerText = "Enter your saved registration number";
+                document.getElementById('passwordLabel').innerText = "Access Pin (Last 4 Digits)";
+                document.getElementById('passwordHint').style.display = "block";
+                document.getElementById('forgotLink').style.display = "none";
+            } else {
+                document.getElementById('shopSelectionWrapper').style.display = "none";
+                document.getElementById('ownerIdField').required = false;
+                document.getElementById('mobileLabel').innerText = "Owner Mobile Number";
+                document.getElementById('usernameHint').innerText = "Use your registered storefront number";
+                document.getElementById('passwordLabel').innerText = "Password";
+                document.getElementById('passwordHint').style.display = "none";
+                document.getElementById('forgotLink').style.display = "inline-block";
+            }
+        }
+    </script>
+</body>
+</html>

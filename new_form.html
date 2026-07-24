@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>New Customer — Tailoring Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Noto+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+:root {
+    /* Updated to the Navy/Gold Billing variables */
+    --gold: #d9b878; 
+    --gold-light: #f7e7ce; 
+    --gold-dim: rgba(247,231,206,0.12);
+    --bg: #192841; 
+    --surface: #1f3652; 
+    --surface2: #28406a;
+    --border: rgba(247,231,206,0.2); 
+    --text: #f7e7ce; 
+    --muted: #b8a888;
+    --error: #f43f5e; 
+    --green: #10b981; 
+    --input-bg: #14213a;
+    --ink: #192841; 
+    --linen: #f7e7ce;
+}
+
+body.light {
+    --bg: #f7e7ce; 
+    --surface: #ffffff; 
+    --surface2: #f2e2c0;
+    --border: rgba(247,231,206,0.2); 
+    --text: #192841; 
+    --muted: #5c5240;
+    --gold: #2c4165; 
+    --gold-light: #2c4165; 
+    --gold-dim: rgba(247,231,206,0.1);
+    --input-bg: #f7e7ce;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body { 
+    font-family: 'Plus Jakarta Sans', sans-serif; 
+    background: var(--bg); 
+    color: var(--text); 
+    min-height: 100vh; 
+    padding: 28px 24px 60px; 
+    transition: background 0.4s, color 0.4s; 
+    position: relative;
+}
+
+/* ══ Navy Polish Subtle Gradients ══ */
+body::after { 
+    content:''; 
+    position:fixed; 
+    inset:0;
+    background: radial-gradient(ellipse 120% 80% at 20% 0%, rgba(217,184,120,0.14) 0%, transparent 60%),
+                radial-gradient(ellipse 80% 60% at 80% 100%, rgba(247,231,206,0.10) 0%, transparent 55%);
+    pointer-events:none; 
+    z-index:0; 
+}
+
+.page-wrap { 
+    position: relative; 
+    z-index: 1; 
+    max-width: 1400px; 
+    margin: 0 auto; 
+}
+
+/* ── Header ── */
+.page-header { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: flex-end; 
+    margin-bottom: 24px; 
+    padding-bottom: 14px; 
+    border-bottom: 1px solid var(--border); 
+}
+.brand {
+    font-family: 'JetBrains Mono', monospace; 
+    font-size: 0.7rem; 
+    letter-spacing: 0.2em; 
+    color: var(--gold); 
+    text-transform: uppercase; 
+    margin-bottom: 4px;
+}
+.page-title { 
+    font-size: 1.8rem; 
+    font-weight: 800; 
+    letter-spacing: -0.02em; 
+    color: var(--gold-light); 
+    margin-top: 4px; 
+}
+.page-subtitle {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 2px;
+}
+.back-link { 
+    font-family: 'JetBrains Mono', monospace; 
+    font-size: 0.7rem; 
+    letter-spacing: 0.1em; 
+    text-transform: uppercase; 
+    color: var(--muted); 
+    text-decoration: none; 
+    border: 1px solid var(--border); 
+    padding: 8px 14px; 
+    border-radius: 3px; 
+    transition: color 0.2s, border-color 0.2s; 
+}
+.back-link:hover { color: var(--gold); border-color: var(--gold); }
+
+/* Flash */
+.flash { padding: 12px 20px; border-radius: 2px; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; letter-spacing: 0.05em; margin-bottom: 24px; }
+.flash.error { background: rgba(244,63,94,0.1); border: 1px solid rgba(244,63,94,0.4); color: #fb7185; }
+.flash.success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.35); color: #34d399; }
+
+/* Section label */
+.section-label { 
+    font-family: 'JetBrains Mono', monospace; 
+    font-size: 0.68rem; 
+    letter-spacing: 0.25em; 
+    text-transform: uppercase; 
+    color: var(--gold); 
+    margin-bottom: 16px; 
+    display: flex; 
+    align-items: center; 
+    gap: 12px; 
+    border-left: 3px solid var(--gold);
+    padding-left: 10px;
+}
+
+/* Meta strip container aligned with billing surfaces */
+.meta-strip { 
+    display: grid; 
+    grid-template-columns: 100px 1fr 1fr 1fr 180px; 
+    gap: 0; 
+    margin-bottom: 32px; 
+    border: 1px solid var(--border); 
+    background: var(--surface);
+    border-radius: 4px;
+    overflow: hidden;
+}
+.meta-field { padding: 0; }
+.meta-field + .meta-field { border-left: 1px solid var(--border); }
+.meta-field label { 
+    display: block; 
+    font-family: 'JetBrains Mono', monospace; 
+    font-size: 0.62rem; 
+    letter-spacing: 0.15em; 
+    text-transform: uppercase; 
+    color: var(--muted); 
+    padding: 8px 14px 4px; 
+}
+.meta-field input { 
+    display: block; 
+    width: 100%; 
+    background: var(--input-bg); 
+    border: none; 
+    color: var(--text); 
+    font-family: 'Plus Jakarta Sans', sans-serif; 
+    font-size: 0.95rem; 
+    padding: 6px 14px 12px; 
+    outline: none; 
+    transition: background 0.2s, box-shadow 0.2s; 
+}
+.meta-field input:focus { 
+    background: var(--surface2); 
+    box-shadow: inset 0 0 0 1px var(--gold);
+}
+.meta-field input::placeholder { color: rgba(184, 168, 136, 0.4); }
+
+/* Matrix table */
+.matrix-table { 
+    width: 100%; 
+    border-collapse: collapse; 
+    border: 1px solid var(--border); 
+    margin-bottom: 32px; 
+    background: var(--surface);
+    border-radius: 4px;
+    overflow: hidden;
+}
+.matrix-table thead tr {
+    background: var(--surface2);
+}
+.matrix-table thead tr th { 
+    font-family: 'JetBrains Mono', monospace; 
+    font-size: 0.62rem; 
+    letter-spacing: 0.12em; 
+    text-transform: uppercase; 
+    color: var(--muted); 
+    padding: 12px 6px; 
+    border-bottom: 1px solid var(--border); 
+    text-align: center; 
+    font-weight: 400; 
+}
+.matrix-table thead tr th:first-child { text-align: left; padding-left: 20px; width: 110px; }
+.cat-row { border-bottom: 1px solid rgba(247,231,206,0.06); transition: background 0.2s; }
+.cat-row:last-child { border-bottom: none; }
+.cat-row:hover { background: var(--gold-dim); }
+.cat-name { 
+    font-family: 'JetBrains Mono', monospace; 
+    font-size: 0.75rem; 
+    letter-spacing: 0.1em; 
+    text-transform: uppercase; 
+    color: var(--gold-light); 
+    padding: 14px 20px; 
+    font-weight: 500; 
+}
+.slot-cell { padding: 8px 4px; text-align: center; }
+.slot-cell input { 
+    width: 54px; 
+    text-align: center; 
+    background: var(--input-bg); 
+    border: 1px solid var(--border); 
+    color: var(--text); 
+    border-radius: 3px; 
+    padding: 7px 4px; 
+    font-family: 'Noto Sans', sans-serif; 
+    font-variant-numeric: diagonal-fractions; 
+    font-size: 0.85rem; 
+    outline: none; 
+    transition: all 0.2s; 
+}
+.slot-cell input:focus { 
+    border-color: var(--gold); 
+    background: var(--surface2); 
+    box-shadow: 0 0 0 2px rgba(247,231,206,0.15);
+}
+
+/* Actions */
+.action-row { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
+.btn-primary { 
+    font-family: 'JetBrains Mono', monospace; 
+    font-size: 0.72rem; 
+    letter-spacing: 0.12em; 
+    text-transform: uppercase; 
+    background: #122848; 
+    color: #f7e7ce; 
+    border: 1px solid var(--gold); 
+    padding: 12px 32px; 
+    border-radius: 3px;
+    cursor: pointer; 
+    transition: opacity 0.2s, transform 0.15s; 
+    font-weight: 500; 
+}
+.btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+.btn-ghost { 
+    font-family: 'JetBrains Mono', monospace; 
+    font-size: 0.72rem; 
+    letter-spacing: 0.12em; 
+    text-transform: uppercase; 
+    background: transparent; 
+    color: var(--muted); 
+    border: 1px solid var(--border); 
+    padding: 11px 24px; 
+    border-radius: 3px;
+    cursor: pointer; 
+    transition: all 0.2s; 
+}
+.btn-ghost:hover { border-color: var(--error); color: #fb7185; }
+.shortcut-hint { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--muted); border: 1px solid var(--border); padding: 10px 16px; line-height: 1.7; background: var(--surface); border-radius: 3px; }
+.shortcut-hint kbd { background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 2px; }
+.frac { font-family: 'Noto Sans', sans-serif; font-variant-numeric: diagonal-fractions; }
+
+/* Scrollbar tweaks */
+::-webkit-scrollbar { width:6px; height:6px; }
+::-webkit-scrollbar-track { background:var(--surface); }
+::-webkit-scrollbar-thumb { background:rgba(247,231,206,0.3); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:rgba(247,231,206,0.5); }
+
+/* Responsive adjustments */
+@media (max-width: 900px) {
+    .meta-strip { grid-template-columns: 1fr 1fr; }
+    .meta-field + .meta-field { border-left: none; border-top: 1px solid var(--border); }
+    .action-row { flex-direction: column; align-items: stretch; }
+    .shortcut-hint { margin-left: 0; text-align: center; }
+}
+    </style>
+</head>
+<body class="{{ current_theme }}" id="pageBody">
+    <div class="page-wrap">
+
+        <div class="page-header">
+            <div>
+                <h1><div class="brand">{{ shop_name }} Owners</div></h1>
+                <div class="page-title">New Customer</div>
+                <div class="page-subtitle">Registration Form</div>
+            </div>
+            <div class="header-right">
+                
+                <a href="{{ url_for('dashboard') }}" class="back-link">← Dashboard</a>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, msg in messages %}
+              <div class="flash {{ category }}">▸ {{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('new_form') }}">
+
+            <div class="section-label">Customer Identity</div>
+            <div class="meta-strip">
+                <div class="meta-field">
+                    <label>Cust ID</label>
+                    <input type="text" name="cust_id" placeholder="Auto">
+                </div>
+                <div class="meta-field">
+                    <label>Full Name *</label>
+                    <input type="text" name="name" required placeholder="Customer name">
+                </div>
+                <div class="meta-field">
+                    <label>Mobile *</label>
+                    <input type="text" name="mobile" required placeholder="10 Digit Number">
+                </div>
+                <div class="meta-field">
+                    <label>Date</label>
+                    <input type="text" name="date" value="{{ today }}">
+                </div>
+                <div class="meta-field">
+                    <label>Entry Notes</label>
+                    <input type="text" name="notes" placeholder="Optional">
+                </div>
+            </div>
+
+            <div class="section-label">Measurement Matrix</div>
+            <table class="matrix-table">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        {% for i in range(1, 13) %}<th>{{ i }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cat in ['SHIRT', 'PANT', 'SUIT', 'KURTHA', 'EXTRA'] %}
+                    <tr class="cat-row">
+                        <td class="cat-name">{{ cat }}</td>
+                        {% for i in range(12) %}
+                        <td class="slot-cell"><input type="text" name="{{ cat.lower() }}_{{ i }}"></td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="action-row">
+                <button type="submit" class="btn-primary">✦ Save Customer</button>
+                <button type="reset" class="btn-ghost">✕ Reset Form</button>
+                <div class="shortcut-hint">
+                    <kbd>Alt + .</kbd> → <span class="frac">1/2</span> &nbsp;|&nbsp;
+                    <kbd>Alt + ,</kbd> → <span class="frac">1/4</span> &nbsp;|&nbsp;
+                    <kbd>Alt + /</kbd> → <span class="frac">3/4</span>
+                </div>
+            </div>
+
+        </form>
+    </div>
+
+    <script>
+        /* ── Theme logic ── */
+        const STORAGE_KEY = 'rt_page_theme';
+        const FLASK_THEME = '{{ current_theme }}'; // dark / light from session
+
+        function setTheme(t) {
+            document.getElementById('pageBody').className = t;
+            localStorage.setItem(STORAGE_KEY, t);
+            document.querySelectorAll('.theme-pill').forEach(btn => {
+                btn.className = 'theme-pill' + (btn.dataset.theme === t ? ' active-' + t : '');
+            });
+        }
+
+        // On load: prefer localStorage override, else use Flask session theme
+        (function() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            const initial = saved || FLASK_THEME || 'dark';
+            setTheme(initial);
+        })();
+
+        /* ── Fraction shortcuts ── */
+        document.addEventListener('keydown', function(e) {
+            if (e.altKey) {
+                let val = "";
+                if (e.key === '.') val = "½";
+                else if (e.key === ',') val = "¼";
+                else if (e.key === '/') val = "¾";
+                if (val && document.activeElement.tagName === 'INPUT') {
+                    e.preventDefault();
+                    let s = document.activeElement.selectionStart;
+                    let end = document.activeElement.selectionEnd;
+                    let t = document.activeElement.value;
+                    document.activeElement.value = t.slice(0, s) + val + t.slice(end);
+                    document.activeElement.selectionStart = document.activeElement.selectionEnd = s + 1;
+                }
+            }
+        });
+    </script>
+</body>
+</html>

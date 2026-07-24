@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>Search & Update — Tailoring Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Noto+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #192841; --linen: #f7e7ce; --cream: #f7e7ce;
+            --gold: #d9b878; --gold-light: #f7e7ce; --muted: #b8a888;
+            --border: rgba(247,231,206,0.2); --input-bg: rgba(255,255,255,0.04);
+            --card-bg: rgba(255,255,255,0.03);
+            --gold-dim: rgba(247,231,206,0.12);
+            --error: #f43f5e;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--ink); color: var(--linen); font-family: 'Plus Jakarta Sans', sans-serif; min-height: 100vh; padding: 36px 30px; position: relative; transition: background 0.4s, color 0.4s; }
+
+        /* ══ Navy Polish Luxury Accents ══ */
+        body::after { 
+            content:''; position:fixed; inset:0;
+            background: radial-gradient(ellipse 120% 80% at 20% 0%, rgba(217,184,120,0.14) 0%, transparent 60%),
+                        radial-gradient(ellipse 80% 60% at 80% 100%, rgba(247,231,206,0.10) 0%, transparent 55%);
+            pointer-events:none; z-index:0; 
+        }
+        body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,231,206,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(247,231,206,0.03) 1px, transparent 1px); background-size: 40px 40px; pointer-events: none; z-index: 0; }
+
+        .page-wrap { max-width: 1400px; margin: 0 auto; position: relative; z-index: 1; }
+
+        .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+        .brand { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.2em; color: var(--gold); text-transform: uppercase; }
+        .page-title { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; color: var(--gold-light); margin-top: 4px; }
+        .page-subtitle { font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; margin-top: 4px; }
+        .back-link { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 0.1em; color: var(--muted); text-decoration: none; text-transform: uppercase; border: 1px solid var(--border); padding: 8px 16px; border-radius: 3px; transition: all 0.2s; }
+        .back-link:hover { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
+
+        /* Search */
+        .search-strip { display: flex; gap: 0; margin-bottom: 32px; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; background: rgba(255,255,255,0.01); }
+        .search-strip input { flex: 1; background: var(--input-bg); border: none; color: var(--linen); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.95rem; padding: 14px 18px; outline: none; }
+        .search-strip input::placeholder { color: var(--muted); opacity: 0.6; }
+        .search-strip button { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; background: var(--gold); color: var(--ink); border: none; padding: 0 28px; cursor: pointer; font-weight: 500; transition: background 0.2s; }
+        .search-strip button:hover { background: var(--gold-light); }
+        .btn-restart { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; background: rgba(244,63,94,0.12); color: #e07a6e; border: none; border-left: 1px solid var(--border); padding: 0 20px; cursor: pointer; transition: all 0.2s; text-decoration: none; display: flex; align-items: center; }
+        .btn-restart:hover { background: rgba(244,63,94,0.2); color: #fb7185; }
+
+        /* Tabs */
+        .tabs-nav { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
+        .tab-btn { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; background: transparent; color: var(--muted); border: none; padding: 12px 24px; cursor: pointer; transition: all 0.2s; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+        .tab-btn:hover { color: var(--linen); }
+        .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); font-weight: 600; }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+
+        /* Section label */
+        .section-label { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); margin-bottom: 16px; display: flex; align-items: center; gap: 12px; border-left: 3px solid var(--gold); padding-left: 10px; }
+        .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+        /* Meta strip */
+        .meta-strip { display: grid; grid-template-columns: 80px 1fr 1fr 1fr; gap: 0; border: 1px solid var(--border); margin-bottom: 28px; background: var(--card-bg); border-radius: 4px; overflow: hidden; }
+        .meta-field { padding: 0; }
+        .meta-field + .meta-field { border-left: 1px solid var(--border); }
+        .meta-field label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); padding: 8px 14px 4px; }
+        .meta-field input { display: block; width: 100%; background: var(--input-bg); border: none; color: var(--linen); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.9rem; padding: 6px 14px 12px; outline: none; transition: background 0.2s, box-shadow 0.2s; }
+        .meta-field input:focus { background: rgba(247,231,206,0.06); box-shadow: inset 0 0 0 1px rgba(217,184,120,0.3); }
+
+        /* Locked Automatic Input styles for Date field */
+        .meta-field input[readonly] {
+            pointer-events: none !important;
+            opacity: 0.7 !important;
+            cursor: not-allowed !important;
+            background: rgba(0, 0, 0, 0.15) !important;
+        }
+        .meta-field input:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Matrix table */
+        .matrix-table { width: 100%; border-collapse: collapse; border: 1px solid var(--border); margin-bottom: 28px; background: var(--card-bg); border-radius: 4px; overflow: hidden; }
+        .matrix-table thead tr { background: rgba(0, 0, 0, 0.15); }
+        .matrix-table thead th { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); padding: 12px 6px; border-bottom: 1px solid var(--border); text-align: center; font-weight: 400; }
+        .matrix-table thead th:first-child { text-align: left; padding-left: 20px; width: 110px; color: var(--muted); }
+        .cat-row { border-bottom: 1px solid rgba(247,231,206,0.06); transition: background 0.2s; }
+        .cat-row:last-child { border-bottom: none; }
+        .cat-row:hover { background: var(--gold-dim); }
+        .cat-name { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold-light); padding: 14px 20px; font-weight: 500; }
+        .slot-cell { padding: 8px 4px; text-align: center; }
+        .slot-cell input { width: 54px; text-align: center; background: var(--input-bg); border: 1px solid rgba(247,231,206,0.15); color: var(--linen); border-radius: 3px; padding: 7px 4px; font-family: 'Noto Sans', sans-serif; font-variant-numeric: diagonal-fractions; font-size: 0.85rem; outline: none; transition: all 0.2s; }
+        .slot-cell input:focus { border-color: var(--gold); background: rgba(247,231,206,0.08); box-shadow: 0 0 0 2px rgba(247,231,206,0.1); }
+
+        /* Bills history in search */
+        .bills-panel { border: 1px solid var(--border); margin-top: 28px; border-radius: 4px; overflow: hidden; background: var(--card-bg); }
+        .bills-panel-hdr { padding: 12px 20px; border-bottom: 1px solid var(--border); font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); background: rgba(0, 0, 0, 0.15); border-left: 3px solid var(--gold); }
+        table.bills-hist { width: 100%; border-collapse: collapse; }
+        table.bills-hist th { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; letter-spacing: 0.15em; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--border); font-weight: 400; text-align: center; }
+        table.bills-hist td { padding: 12px 14px; border-bottom: 1px solid rgba(247,231,206,0.06); text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; transition: background 0.2s; }
+        table.bills-hist tr:hover td { background: var(--gold-dim); }
+        table.bills-hist tr:last-child td { border-bottom: none; }
+        .status-pill { display: inline-block; padding: 4px 10px; border-radius: 2px; font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; font-family: 'JetBrains Mono', monospace; }
+        .status-pill.Delivered { background: rgba(16,185,129,0.15); color: #34d399; }
+        .status-pill.Pending { background: rgba(247,231,206,0.15); color: var(--gold); }
+
+        /* Action row */
+        .action-row { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
+        .btn-primary { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; background: #122848; color: #f7e7ce; border: 1px solid var(--gold); padding: 12px 32px; border-radius: 3px; cursor: pointer; font-weight: 500; transition: opacity 0.2s, transform 0.15s; }
+        .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+        .shortcut-hint { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--muted); border: 1px solid var(--border); padding: 10px 16px; line-height: 1.7; background: var(--card-bg); border-radius: 3px; }
+        .shortcut-hint kbd { background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 2px; }
+
+        /* Print tab */
+        .print-controls { margin-bottom: 24px; }
+        .select-styled { background: var(--input-bg); color: var(--linen); border: 1px solid var(--border); padding: 12px 18px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; letter-spacing: 0.1em; outline: none; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; -webkit-appearance: none; min-width: 200px; }
+        .select-styled:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(247,231,206,0.15); }
+
+        .print-ticket { display: none; border: 1px solid var(--border); background: var(--card-bg); padding: 28px; margin-top: 20px; border-radius: 4px; }
+        .print-ticket.visible { display: block; }
+        .ticket-header { margin-bottom: 20px; }
+        .ticket-cust { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.4rem; color: var(--linen); font-weight: 700; }
+        .ticket-id { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+        .ticket-cat { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); margin-top: 8px; border-left: 3px solid var(--gold); padding-left: 8px; }
+
+        table.meas-matrix { width: 100%; border-collapse: collapse; border-radius: 4px; overflow: hidden; }
+        table.meas-matrix th { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--linen); background: rgba(0, 0, 0, 0.2); padding: 12px 10px; border: 1px solid var(--border); text-align: center; font-weight: 400; }
+        table.meas-matrix td { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 500; text-align: center; padding: 16px 10px; border: 1px solid rgba(247,231,206,0.12); color: var(--linen); }
+
+        .print-btn { margin-top: 20px; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; background: #1a5c2e; color: #25d366; border: 1px solid #25d366; padding: 12px 28px; border-radius: 3px; cursor: pointer; transition: opacity 0.2s; }
+        .print-btn:hover { opacity: 0.88; }
+
+        .empty-state { font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--muted); padding: 40px; text-align: center; border: 1px dashed var(--border); border-radius: 4px; margin-top: 20px; letter-spacing: 0.08em; }
+
+        /* Light mode overrides */
+        body.light { background: #f7e7ce; color: #192841; }
+        body.light::after { display: none; }
+        body.light .search-strip input { color: #192841; background: #ffffff; }
+        body.light .meta-field input { color: #192841; background: #ffffff; }
+        body.light .slot-cell input { color: #192841; background: #ffffff; border-color: rgba(25, 40, 65, 0.15); }
+        body.light table.meas-matrix td { color: #192841; }
+        body.light .ticket-cust { color: #192841; }
+        body.light .select-styled { color: #192841; background: #ffffff; }
+        body.light .meta-field input[readonly] { background: rgba(0, 0, 0, 0.05) !important; color: rgba(25, 40, 65, 0.6) !important; }
+        body.light .tab-btn.active { color: #2c4165; border-bottom-color: #2c4165; }
+        body.light .section-label, body.light .brand, body.light .bills-panel-hdr, body.light .ticket-cat { color: #2c4165; border-color: #2c4165; }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width:6px; height:6px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.1); }
+        ::-webkit-scrollbar-thumb { background: rgba(247,231,206,0.3); border-radius:3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(247,231,206,0.5); }
+
+        @media print {
+            body { background: white !important; color: black !important; padding: 0 !important; }
+            body::after, body::before { display: none !important; }
+            .page-header, .search-strip, .tabs-nav, .action-row, .print-controls { display: none !important; }
+            .tab-pane { display: block !important; }
+            .print-ticket { display: block !important; background: none !important; border: none !important; padding: 0 !important; }
+            .ticket-cust { color: black !important; }
+            table.meas-matrix th { background: #ddd !important; color: black !important; border: 1px solid #000 !important; }
+            table.meas-matrix td { color: black !important; border: 1px solid #000 !important; font-size: 1.3rem !important; }
+        }
+
+        /* Diagonal-slash fractions */
+        .frac, input.frac-input { font-family: 'Noto Sans', sans-serif; font-variant-numeric: diagonal-fractions; }
+
+        @media (max-width: 700px) {
+            body { padding: 24px 14px; }
+            .page-header { flex-direction: column; align-items: flex-start; gap: 14px; }
+            .page-title { font-size: 1.5rem; }
+            .search-strip { flex-direction: column; }
+            .meta-strip { grid-template-columns: 1fr 1fr; }
+            .tabs-nav { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
+            .matrix-table, table.bills-hist, table.meas-matrix {
+                display: block; overflow-x: auto; -webkit-overflow-scrolling: touch;
+            }
+            .matrix-table thead, .matrix-table tbody,
+            table.bills-hist thead, table.bills-hist tbody,
+            table.meas-matrix thead, table.meas-matrix tbody { display: table; width: 100%; }
+            .select-styled { min-width: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body class="{{ current_theme }}">
+<div class="page-wrap">
+
+    <div class="page-header">
+        <div>
+            <h1><div class="brand">{{ shop_name }} Owners</div></h1>
+            <div class="page-title">Search & Update</div>
+            <div class="page-subtitle">Customer Records</div>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="back-link">← Dashboard</a>
+    </div>
+
+    <form method="GET" action="{{ url_for('search') }}" class="search-strip">
+        <input type="text" name="q" placeholder="Search by Name, Mobile, or Customer ID..." value="{{ query or '' }}">
+        <button type="submit">Search</button>
+        <a href="{{ url_for('search') }}" class="btn-restart">✕ Clear</a>
+    </form>
+
+    <div class="tabs-nav">
+        <button class="tab-btn active" onclick="switchTab(event, 'tab-profile')">Customer Profile & Sizes</button>
+        <button class="tab-btn" onclick="switchTab(event, 'tab-print')">Workshop Job Sheet</button>
+    </div>
+
+    <!-- Tab: Profile -->
+    <div id="tab-profile" class="tab-pane active">
+        {% if customer %}
+        <form method="POST" action="{{ url_for('update_customer') }}">
+            <input type="hidden" name="cust_id" value="{{ customer['CustID'] }}">
+
+            <div class="section-label">Identity</div>
+            <div class="meta-strip">
+                <div class="meta-field">
+                    <label>ID</label>
+                    <input type="text" value="{{ customer['CustID'] }}" disabled>
+                </div>
+                <div class="meta-field">
+                    <label>Full Name</label>
+                    <input type="text" name="name" value="{{ customer['Name'] }}">
+                </div>
+                <div class="meta-field">
+                    <label>Mobile</label>
+                    <input type="text" name="mobile" value="{{ customer['Mobile'] }}">
+                </div>
+                <div class="meta-field">
+                    <label>Date</label>
+                    <input type="text" name="date" value="{{ customer['Date'] }}" readonly tabindex="-1">
+                </div>
+            </div>
+
+            <div class="section-label">Measurement Matrix</div>
+            <table class="matrix-table">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        {% for i in range(1, 13) %}<th>{{ i }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cat in ['SHIRT', 'PANT', 'SUIT', 'KURTHA', 'EXTRA'] %}
+                    <tr class="cat-row">
+                        <td class="cat-name">{{ cat }}</td>
+                        {% for i in range(12) %}
+                        <td class="slot-cell">
+                            <input type="text" name="{{ cat.lower() }}_{{ i }}" value="{{ measurements[cat][i] if measurements[cat] else '' }}">
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="action-row">
+                <button type="submit" class="btn-primary">✦ Update Profile</button>
+                <div class="shortcut-hint">
+                    <kbd>Alt + .</kbd> → <span class="frac">1/2</span> &nbsp;|&nbsp;
+                    <kbd>Alt + ,</kbd> → <span class="frac">1/4</span> &nbsp;|&nbsp;
+                    <kbd>Alt + /</kbd> → <span class="frac">3/4</span>
+                </div>
+            </div>
+        </form>
+
+        {% if bills %}
+        <div class="bills-panel" style="margin-top: 32px;">
+            <div class="bills-panel-hdr">◈ Order History</div>
+            <table class="bills-hist">
+                <thead>
+                    <tr>
+                        <th>Bill ID</th><th>Date</th><th>Total</th><th>Balance Due</th><th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bill in bills %}
+                    <tr>
+                        <td><strong>#{{ bill['BillID'] }}</strong></td>
+                        <td>{{ bill['Date'] }}</td>
+                        <td>₹{{ "%.2f"|format(bill['Total_Amount']) }}</td>
+                        <td style="color:#e07a6e;">₹{{ "%.2f"|format(bill['Balance_Due']) }}</td>
+                        <td><span class="status-pill {{ bill['Status'] }}">{{ bill['Status'] }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state">Search for a customer above to view and edit their profile.</div>
+        {% endif %}
+    </div>
+
+    <!-- Tab: Print -->
+    <div id="tab-print" class="tab-pane">
+        {% if customer %}
+        <div class="print-controls">
+            <div class="section-label">Print Control</div>
+            <label style="font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 10px;">Select Measurement Category</label>
+            <select class="select-styled" id="categoryPicker" onchange="generatePrintTicket()">
+                <option value="">— Choose Category —</option>
+                <option value="SHIRT">Shirt</option>
+                <option value="PANT">Pant</option>
+                <option value="SUIT">Suit</option>
+                <option value="KURTHA">Kurtha</option>
+                <option value="EXTRA">Extra</option>
+            </select>
+        </div>
+
+        <div class="print-ticket" id="targetTicket">
+            <div class="ticket-header">
+                <div class="ticket-cust">{{ customer['Name'] }}</div>
+                <div class="ticket-id">Customer ID: #{{ customer['CustID'] }}</div>
+                <div class="ticket-cat" id="ticketCategoryLabel">—</div>
+            </div>
+            <table class="meas-matrix">
+                <thead>
+                    <tr>{% for i in range(1,13) %}<th>{{ i }}</th>{% endfor %}</tr>
+                </thead>
+                <tbody>
+                    <tr id="ticketMeasurementsRow"></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <button class="print-btn" id="printButtonTray" style="display:none;" onclick="window.print()">🖨 Print Job Sheet</button>
+
+        {% else %}
+        <div class="empty-state">Search for a customer to view the workshop job sheet.</div>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+    const customerMeasurementsLog = {
+        "SHIRT": {{ measurements['SHIRT']|tojson if customer else '[]' }},
+        "PANT": {{ measurements['PANT']|tojson if customer else '[]' }},
+        "SUIT": {{ measurements['SUIT']|tojson if customer else '[]' }},
+        "KURTHA": {{ measurements['KURTHA']|tojson if customer else '[]' }},
+        "EXTRA": {{ measurements['EXTRA']|tojson if customer else '[]' }}
+    };
+
+    function generatePrintTicket() {
+        const cat = document.getElementById('categoryPicker').value;
+        const ticket = document.getElementById('targetTicket');
+        const printBtn = document.getElementById('printButtonTray');
+        if (!cat) { ticket.classList.remove('visible'); printBtn.style.display = 'none'; return; }
+        document.getElementById('ticketCategoryLabel').innerText = cat;
+        const row = document.getElementById('ticketMeasurementsRow');
+        row.innerHTML = '';
+        const seg = customerMeasurementsLog[cat];
+        for (let i = 0; i < 12; i++) {
+            const td = document.createElement('td');
+            td.innerText = (seg && seg[i]) ? seg[i] : '—';
+            row.appendChild(td);
+        }
+        ticket.classList.add('visible');
+        printBtn.style.display = 'inline-block';
+    }
+
+    function switchTab(evt, tabId) {
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        evt.currentTarget.classList.add('active');
+    }
+
+    /* ── Fraction shortcuts ── */
+    document.addEventListener('keydown', function(e) {
+        if (e.altKey) {
+            let val = "";
+            if (e.key === '.') val = "½";
+            else if (e.key === ',') val = "¼";
+            else if (e.key === '/') val = "¾";
+            if (val && document.activeElement.tagName === 'INPUT') {
+                e.preventDefault();
+                let s = document.activeElement.selectionStart;
+                let end = document.activeElement.selectionEnd;
+                let t = document.activeElement.value;
+                document.activeElement.value = t.slice(0, s) + val + t.slice(end);
+                document.activeElement.selectionStart = document.activeElement.selectionEnd = s + 1;
+            }
+        }
+    });
+</script>
+</body>
+</html>

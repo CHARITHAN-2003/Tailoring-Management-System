@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>{{ worker['Name'] }} — Worker Profile</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #192841; --surface: #1f3252; --surface2: #28406a;
+            --border: rgba(247,231,206,0.2); --text: #f7e7ce; --muted: #b8a888;
+            --gold: #d9b878; --gold-light: #f7e7ce; --input-bg: #14213a;
+            --red: #f43f5e; --green: #10b981;
+        }
+        body.light {
+            --bg: #f7e7ce; --surface: #ffffff; --surface2: #f2e2c0;
+            --border: rgba(247,231,206,0.2); --text: #192841; --muted: #5c5240;
+            --gold: #192841; --gold-light: #2c4165; --input-bg: #ffffff;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); padding: 40px 24px; transition: background 0.3s, color 0.3s; }
+        .container { max-width: 1400px; margin: 0 auto; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 28px; }
+        .title p { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--gold); letter-spacing: 0.2em; text-transform: uppercase; }
+        .title h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; color: var(--gold-light); margin-top: 4px; }
+        .maker-badge { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 3px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; background: rgba(247,231,206,0.12); color: var(--gold-light); letter-spacing: 0.05em; font-family: 'JetBrains Mono', monospace; }
+        .back-link { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); text-decoration: none; border: 1px solid var(--border); padding: 10px 18px; border-radius: 4px; transition: all 0.2s; }
+        .back-link:hover { border-color: var(--gold); color: var(--gold); }
+
+        .flash { padding: 12px 18px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; border-left: 3px solid; margin-bottom: 22px; }
+        .flash.error   { background: rgba(244,63,94,0.1); border-color: var(--red); color: #fb7185; }
+        .flash.success { background: rgba(16,185,129,0.1); border-color: var(--green); color: #34d399; }
+        .flash.info    { background: rgba(247,231,206,0.1); border-color: var(--gold); color: var(--gold-light); }
+
+        .section-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin: 32px 0 16px; display: flex; align-items: center; gap: 12px; }
+        .section-title:first-of-type { margin-top: 0; }
+        .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+        /* Worker info strip */
+        .info-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .info-card { background: var(--surface); border: 1px solid var(--border); padding: 16px 18px; border-radius: 6px; }
+        .info-card label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; letter-spacing: 0.1em; }
+        .info-card p { font-size: 1.05rem; font-weight: 600; }
+
+        /* Lifetime summary cards */
+        .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .summary-card { background: var(--surface); border: 1px solid var(--border); padding: 20px; border-radius: 6px; text-align: center; }
+        .summary-card label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.12em; }
+        .summary-card .val { font-size: 1.5rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+        .val-worked { color: var(--gold-light); }
+        .val-advance { color: #f59e0b; }
+        .val-balance-pos { color: #fb7185; }
+        .val-balance-neg { color: #34d399; }
+
+        /* Period table */
+        table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+        th { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; text-transform: uppercase; color: var(--muted); padding: 12px 16px; background: var(--surface2); text-align: left; }
+        td { padding: 13px 16px; border-bottom: 1px solid rgba(247,231,206,0.05); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; }
+        .amt-pos { color: #fb7185; }
+        .amt-neg { color: #34d399; }
+
+        /* Entry form */
+        .entry-box { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 24px; }
+        .entry-top-row { display: flex; gap: 16px; align-items: end; margin-bottom: 20px; }
+        .field label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+        .field input, .field select {
+            background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
+            padding: 11px 14px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; outline: none;
+        }
+        .field input:focus, .field select:focus { border-color: var(--gold); }
+
+        .lines-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+        .lines-table th { font-size: 0.6rem; padding: 8px 8px; background: var(--surface2); }
+        .lines-table td { padding: 6px 8px; border-bottom: 1px solid rgba(247,231,206,0.06); }
+        .lines-table input, .lines-table select {
+            width: 100%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
+            padding: 9px 10px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; outline: none;
+        }
+        .lines-table input:focus, .lines-table select:focus { border-color: var(--gold); }
+        .subtotal-cell { font-weight: 700; color: var(--gold-light); white-space: nowrap; padding-top: 12px; }
+        .remove-row-btn {
+            background: transparent; border: 1px solid rgba(244,63,94,0.3); color: #fb7185;
+            border-radius: 4px; width: 34px; height: 34px; cursor: pointer; font-size: 0.9rem; line-height: 1;
+        }
+        .remove-row-btn:hover { background: rgba(244,63,94,0.1); }
+        .col-maker { width: 16%; } .col-cust { width: 14%; } .col-items { width: 10%; }
+        .col-price { width: 14%; } .col-subtotal { width: 16%; } .col-action { width: 6%; }
+
+        .btn-addrow {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
+            background: transparent; border: 1px dashed var(--border); color: var(--gold-light);
+            padding: 10px 18px; border-radius: 4px; cursor: pointer; margin-bottom: 22px; transition: all 0.2s;
+        }
+        .btn-addrow:hover { border-color: var(--gold); background: rgba(247,231,206,0.06); }
+
+        .entry-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
+        .totals-card { background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; }
+        .totals-card label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.1em; }
+        .totals-card .val { font-family: 'JetBrains Mono', monospace; font-size: 1.15rem; font-weight: 700; }
+        .totals-card input { border: none; background: transparent; color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 1.15rem; font-weight: 700; padding: 0; width: 100%; outline: none; }
+
+        /* Period tab selector */
+        .period-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+        .period-tab {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+            background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+            padding: 10px 22px; border-radius: 4px; cursor: pointer; transition: all 0.2s; font-weight: 600;
+        }
+        .period-tab:hover { border-color: var(--gold); color: var(--gold-light); }
+        .period-tab.active { background: rgba(247,231,206,0.12); border-color: var(--gold); color: var(--gold-light); }
+        .period-panel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+        .picker-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+        .picker-row label { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+        .picker-row select {
+            background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
+            padding: 8px 14px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; outline: none;
+        }
+        .picker-row select:focus { border-color: var(--gold); }
+        .period-label-bar { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--muted); letter-spacing: 0.05em; padding-top: 12px; }
+        #periodLabel { color: var(--gold-light); }
+
+        .action-row { display: flex; gap: 14px; }
+        .btn-primary {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase;
+            background: var(--gold); color: #192841; border: none; padding: 14px 30px; border-radius: 4px; cursor: pointer;
+            font-weight: 600; transition: opacity 0.2s;
+        }
+        .btn-primary:hover { opacity: 0.88; }
+        .btn-ghost {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
+            background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 13px 22px; border-radius: 4px; cursor: pointer;
+        }
+        .btn-ghost:hover { border-color: var(--red); color: #fb7185; }
+
+        /* History */
+        .history-entry { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 12px; overflow: hidden; }
+        .history-head { display: grid; grid-template-columns: 110px 1fr 1fr 1fr 1fr auto; align-items: center; padding: 14px 18px; cursor: pointer; gap: 10px; }
+        .history-head:hover { background: var(--surface2); }
+        .history-head label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+        .history-head .hv { font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; font-weight: 600; }
+        .toggle-arrow { font-family: 'JetBrains Mono', monospace; color: var(--muted); transition: transform 0.2s; }
+        .history-body { display: none; border-top: 1px solid var(--border); padding: 14px 18px; }
+        .history-body.open { display: block; }
+        .history-body table { border: none; }
+        .history-body th, .history-body td { padding: 8px 10px; font-size: 0.8rem; }
+        .del-form { margin-top: 12px; text-align: right; }
+        .del-btn {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase;
+            background: transparent; border: 1px solid rgba(244,63,94,0.3); color: #fb7185; padding: 8px 16px; border-radius: 4px; cursor: pointer;
+        }
+        .del-btn:hover { background: rgba(244,63,94,0.1); }
+        .empty-state { text-align: center; color: var(--muted); padding: 30px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+
+        @media (max-width: 800px) {
+            .info-strip, .summary-grid, .entry-totals { grid-template-columns: 1fr 1fr; }
+            .history-head { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 640px) {
+            body { padding: 20px 14px; }
+            .header { flex-direction: column; align-items: flex-start; gap: 12px; }
+            .title h1 { font-size: 1.4rem; }
+            .info-strip, .summary-grid, .entry-totals { grid-template-columns: 1fr 1fr; }
+            .entry-top-row { flex-direction: column; align-items: stretch; }
+            table { display: block; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+            table thead, table tbody { display: table; width: 100%; }
+        }
+    </style>
+</head>
+<body class="{{ current_theme }}">
+<div class="container">
+    <div class="header">
+        <div class="title">
+            <h1><p>{{ shop_name }} Owners</p></h1>
+            <h1>{{ worker['Name'] }}</h1>
+            <span class="maker-badge">{{ worker['Maker'] }}</span>
+            <span class="maker-badge">{{ worker['WorkerID'] }}</span>
+        </div>
+        <a href="{{ url_for('workers') }}" class="back-link">← All Workers</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="flash {{ category }}">▸ {{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+
+    <div class="section-title">◉ Weekly / Monthly / Yearly Breakdown</div>
+    <div class="period-tabs">
+        <button type="button" class="period-tab active" id="tab-weekly" onclick="setPeriod('weekly')">Weekly</button>
+        <button type="button" class="period-tab" id="tab-monthly" onclick="setPeriod('monthly')">Monthly</button>
+        <button type="button" class="period-tab" id="tab-yearly" onclick="setPeriod('yearly')">Yearly</button>
+    </div>
+
+    <div class="picker-row" id="weekPicker" style="display:flex;">
+        <label>Month:</label>
+        <select id="selWeekMonth" onchange="onWeekMonthYearChange()">
+            <option value="1">January</option><option value="2">February</option>
+            <option value="3">March</option><option value="4">April</option>
+            <option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option>
+            <option value="9">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
+        </select>
+        <label>Year:</label>
+        <select id="selWeekYear" onchange="onWeekMonthYearChange()"></select>
+        <label>Week:</label>
+        <select id="selWeek" onchange="renderPeriodStats()"></select>
+    </div>
+    <div class="picker-row" id="monthPicker" style="display:none;">
+        <label>Month:</label>
+        <select id="selMonth" onchange="renderPeriodStats()">
+            <option value="1">January</option><option value="2">February</option>
+            <option value="3">March</option><option value="4">April</option>
+            <option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option>
+            <option value="9">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
+        </select>
+        <label>Year:</label>
+        <select id="selMonthYear" onchange="renderPeriodStats()"></select>
+    </div>
+    <div class="picker-row" id="yearPicker" style="display:none;">
+        <label>Year:</label>
+        <select id="selYear" onchange="renderPeriodStats()"></select>
+    </div>
+
+    <div class="period-panel">
+        <div class="summary-card">
+            <label>Worked Amount</label>
+            <div class="val val-worked" id="periodWorked">₹0.00</div>
+        </div>
+        <div class="summary-card">
+            <label>taken Amount</label>
+            <div class="val val-advance" id="periodAdvance">₹0.00</div>
+        </div>
+        <div class="summary-card">
+            <label>Balance Amount</label>
+            <div class="val val-balance-neg" id="periodBalance">₹0.00</div>
+        </div>
+    </div>
+    <div class="period-label-bar">Showing data for: <span id="periodLabel">—</span></div>
+
+    <div class="section-title">✦ New Work Entry</div>
+    <div class="entry-box">
+        <form method="POST" action="{{ url_for('save_worker_entry', worker_id=worker['WorkerID']) }}" id="entryForm">
+            <div class="entry-top-row">
+                <div class="field">
+                    <label>Date</label>
+                    <input type="date" name="date" id="entryDate" value="{{ today }}">
+                </div>
+            </div>
+
+            <table class="lines-table">
+                <thead>
+                    <tr>
+                        <th class="col-maker">Maker</th>
+                        <th class="col-cust">Cust ID</th>
+                        <th class="col-items">Items</th>
+                        <th class="col-price">Price / Item</th>
+                        <th class="col-subtotal">Subtotal</th>
+                        <th class="col-action"></th>
+                    </tr>
+                </thead>
+                <tbody id="linesBody">
+                    <!-- rows injected by JS, 5 blank rows by default -->
+                </tbody>
+            </table>
+
+            <button type="button" class="btn-addrow" onclick="addLineRow()">+ Add Row</button>
+
+            <div class="entry-totals">
+                <div class="totals-card">
+                    <label>Worked Amount</label>
+                    <div class="val" id="workedAmountDisplay">₹0.00</div>
+                </div>
+                <div class="totals-card">
+                    <label>taken Amount</label>
+                    <input type="number" step="0.01" min="0" id="advanceInput" name="advance_amount" value="0" oninput="recalcTotals()">
+                </div>
+                <div class="totals-card">
+                    <label>Balance Amount</label>
+                    <div class="val" id="balanceAmountDisplay">₹0.00</div>
+                </div>
+                <div class="totals-card">
+                    <label>Total Items</label>
+                    <div class="val" id="totalItemsDisplay">0</div>
+                </div>
+            </div>
+
+            <div class="action-row">
+                <button type="submit" class="btn-primary">✦ Save Entry</button>
+                <button type="button" class="btn-ghost" onclick="resetForm()">✕ Reset Form</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="section-title">▤ Entry History</div>
+    {% if entries %}
+        {% for e in entries %}
+        <div class="history-entry">
+            <div class="history-head" onclick="toggleHistory({{ e['EntryID'] }})">
+                <div><label>Date</label><div class="hv">{{ e['Date'] }}</div></div>
+                <div><label>Items</label><div class="hv">{{ e['TotalItems'] }}</div></div>
+                <div><label>Worked</label><div class="hv" style="color:var(--gold-light);">₹{{ "%.2f"|format(e['WorkedAmount']) }}</div></div>
+                <div><label>taken</label><div class="hv" style="color:#f59e0b;">₹{{ "%.2f"|format(e['AdvanceAmount']) }}</div></div>
+                <div><label>Balance</label><div class="hv" style="{{ 'color:#fb7185;' if e['BalanceAmount'] > 0 else 'color:#34d399;' }}">₹{{ "%.2f"|format(e['BalanceAmount']) }}</div></div>
+                <div class="toggle-arrow" id="arrow-{{ e['EntryID'] }}">▾</div>
+            </div>
+            <div class="history-body" id="body-{{ e['EntryID'] }}">
+                <table>
+                    <thead>
+                        <tr><th>Maker</th><th>Cust ID</th><th>Items</th><th>Price/Item</th><th>Subtotal</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for line in e['Lines'] %}
+                        <tr>
+                            <td>{{ line['Maker'] or '—' }}</td>
+                            <td>{{ line['CustID'] or '—' }}</td>
+                            <td>{{ line['Items'] }}</td>
+                            <td>₹{{ "%.2f"|format(line['Price']) }}</td>
+                            <td style="color:var(--gold-light); font-weight:600;">₹{{ "%.2f"|format(line['Subtotal']) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <form method="POST" action="{{ url_for('delete_worker_entry', entry_id=e['EntryID']) }}" class="del-form" onsubmit="return confirm('Delete this entry permanently?');">
+                    <input type="hidden" name="worker_id" value="{{ worker['WorkerID'] }}">
+                    <button type="submit" class="del-btn">✕ Delete Entry</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">No work entries recorded yet for this worker.</div>
+    {% endif %}
+</div>
+
+<script>
+    let rowCounter = 0;
+
+    function makerOptions(selected) {
+        const options = ['Shirt', 'Pant', 'Suit', 'Kurtha', 'Cutting', 'Other'];
+        return options.map(o => `<option value="${o}" ${o === selected ? 'selected' : ''}>${o}</option>`).join('');
+    }
+
+    function addLineRow() {
+        rowCounter++;
+        const tbody = document.getElementById('linesBody');
+        const tr = document.createElement('tr');
+        tr.id = 'row-' + rowCounter;
+        tr.innerHTML = `
+            <td class="col-maker">
+                <select name="line_maker[]" onchange="recalcTotals()">
+                    <option value="">— Select —</option>
+                    ${makerOptions('')}
+                </select>
+            </td>
+            <td class="col-cust"><input type="text" name="line_custid[]" placeholder="Cust ID"></td>
+            <td class="col-items"><input type="number" name="line_items[]" min="0" placeholder="0" oninput="recalcTotals()"></td>
+            <td class="col-price"><input type="number" name="line_price[]" min="0" step="0.01" placeholder="0.00" oninput="recalcTotals()"></td>
+            <td class="col-subtotal subtotal-cell" data-subtotal="0">₹0.00</td>
+            <td class="col-action"><button type="button" class="remove-row-btn" onclick="removeLineRow('row-${rowCounter}')">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+    }
+
+    function removeLineRow(rowId) {
+        const row = document.getElementById(rowId);
+        if (row) row.remove();
+        recalcTotals();
+    }
+
+    function recalcTotals() {
+        let worked = 0;
+        let totalItems = 0;
+        document.querySelectorAll('#linesBody tr').forEach(tr => {
+            const itemsInput = tr.querySelector('input[name="line_items[]"]');
+            const priceInput = tr.querySelector('input[name="line_price[]"]');
+            const subtotalCell = tr.querySelector('.subtotal-cell');
+            const items = parseFloat(itemsInput?.value) || 0;
+            const price = parseFloat(priceInput?.value) || 0;
+            const subtotal = items * price;
+            if (subtotalCell) subtotalCell.textContent = '₹' + subtotal.toFixed(2);
+            worked += subtotal;
+            totalItems += items;
+        });
+        const advance = parseFloat(document.getElementById('advanceInput').value) || 0;
+        const balance = worked - advance;
+
+        document.getElementById('workedAmountDisplay').textContent = '₹' + worked.toFixed(2);
+        document.getElementById('balanceAmountDisplay').textContent = '₹' + balance.toFixed(2);
+        document.getElementById('balanceAmountDisplay').style.color = balance > 0 ? '#fb7185' : '#34d399';
+        document.getElementById('totalItemsDisplay').textContent = totalItems;
+    }
+
+    function resetForm() {
+        document.getElementById('linesBody').innerHTML = '';
+        rowCounter = 0;
+        for (let i = 0; i < 5; i++) addLineRow();
+        document.getElementById('advanceInput').value = 0;
+        recalcTotals();
+    }
+
+    // ── Worker entry history embedded for client-side period analytics ────
+    const ALL_ENTRIES = [
+        {% for e in entries %}
+        {
+            date:    "{{ e['Date'] }}",
+            worked:  {{ e['WorkedAmount'] | float }},
+            advance: {{ e['AdvanceAmount'] | float }},
+            balance: {{ e['BalanceAmount'] | float }}
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    // Entry dates are saved as YYYY-MM-DD (from <input type="date">)
+    function parseEntryDate(str) {
+        if (!str) return null;
+        const parts = str.split('-');
+        if (parts.length !== 3) return null;
+        return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+    }
+
+    function getWeeksInMonth(year, month) {
+        const daysInMonth = new Date(year, month, 0).getDate();
+        return Math.ceil(daysInMonth / 7);
+    }
+
+    function weekDateRange(year, month, weekNum) {
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const startDay = (weekNum - 1) * 7 + 1;
+        const endDay = Math.min(startDay + 6, daysInMonth);
+        return { start: new Date(year, month - 1, startDay), end: new Date(year, month - 1, endDay) };
+    }
+
+    function fmtShortDate(d) {
+        return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    }
+
+    let currentPeriod = 'weekly';
+
+    function populateYearSelectors() {
+        const now = new Date();
+        const years = new Set([now.getFullYear()]);
+        ALL_ENTRIES.forEach(e => {
+            const d = parseEntryDate(e.date);
+            if (d) years.add(d.getFullYear());
+        });
+        const sorted = [...years].sort((a, b) => b - a);
+
+        ['selWeekYear', 'selMonthYear', 'selYear'].forEach(id => {
+            const sel = document.getElementById(id);
+            if (!sel) return;
+            sel.innerHTML = '';
+            sorted.forEach(y => {
+                const opt = document.createElement('option');
+                opt.value = y; opt.textContent = y;
+                if (y === now.getFullYear()) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        });
+
+        const selWeekMonth = document.getElementById('selWeekMonth');
+        if (selWeekMonth) selWeekMonth.value = now.getMonth() + 1;
+        const selMonth = document.getElementById('selMonth');
+        if (selMonth) selMonth.value = now.getMonth() + 1;
+
+        populateWeeksDropdown();
+    }
+
+    function populateWeeksDropdown() {
+        const sel = document.getElementById('selWeek');
+        if (!sel) return;
+        const now = new Date();
+        const m = parseInt(document.getElementById('selWeekMonth')?.value) || (now.getMonth() + 1);
+        const y = parseInt(document.getElementById('selWeekYear')?.value)  || now.getFullYear();
+
+        const totalWeeks = getWeeksInMonth(y, m);
+        const prevSelected = parseInt(sel.value) || 0;
+
+        sel.innerHTML = '';
+        for (let w = 1; w <= totalWeeks; w++) {
+            const range = weekDateRange(y, m, w);
+            const opt = document.createElement('option');
+            opt.value = w;
+            opt.textContent = `Week ${w} (${fmtShortDate(range.start)} – ${fmtShortDate(range.end)})`;
+            sel.appendChild(opt);
+        }
+
+        if (y === now.getFullYear() && m === (now.getMonth() + 1)) {
+            sel.value = Math.min(Math.ceil(now.getDate() / 7), totalWeeks);
+        } else if (prevSelected >= 1 && prevSelected <= totalWeeks) {
+            sel.value = prevSelected;
+        } else {
+            sel.value = 1;
+        }
+    }
+
+    function onWeekMonthYearChange() {
+        populateWeeksDropdown();
+        renderPeriodStats();
+    }
+
+    function getEntriesForPeriod() {
+        const now = new Date();
+
+        if (currentPeriod === 'weekly') {
+            const m = parseInt(document.getElementById('selWeekMonth')?.value) || (now.getMonth() + 1);
+            const y = parseInt(document.getElementById('selWeekYear')?.value)  || now.getFullYear();
+            const w = parseInt(document.getElementById('selWeek')?.value)      || 1;
+            const range = weekDateRange(y, m, w);
+            return ALL_ENTRIES.filter(e => {
+                const d = parseEntryDate(e.date);
+                if (!d) return false;
+                return d.getTime() >= range.start.getTime() && d.getTime() <= range.end.getTime();
+            });
+        }
+
+        if (currentPeriod === 'monthly') {
+            const m = parseInt(document.getElementById('selMonth')?.value)     || (now.getMonth() + 1);
+            const y = parseInt(document.getElementById('selMonthYear')?.value) || now.getFullYear();
+            return ALL_ENTRIES.filter(e => {
+                const d = parseEntryDate(e.date);
+                if (!d) return false;
+                return d.getFullYear() === y && (d.getMonth() + 1) === m;
+            });
+        }
+
+        if (currentPeriod === 'yearly') {
+            const y = parseInt(document.getElementById('selYear')?.value) || now.getFullYear();
+            return ALL_ENTRIES.filter(e => {
+                const d = parseEntryDate(e.date);
+                if (!d) return false;
+                return d.getFullYear() === y;
+            });
+        }
+
+        return [];
+    }
+
+    function renderPeriodStats() {
+        const periodEntries = getEntriesForPeriod();
+        const worked  = periodEntries.reduce((s, e) => s + e.worked, 0);
+        const advance = periodEntries.reduce((s, e) => s + e.advance, 0);
+        const balance = worked - advance;
+
+        document.getElementById('periodWorked').textContent  = '₹' + worked.toFixed(2);
+        document.getElementById('periodAdvance').textContent = '₹' + advance.toFixed(2);
+        const balEl = document.getElementById('periodBalance');
+        balEl.textContent = '₹' + balance.toFixed(2);
+        balEl.className = 'val ' + (balance > 0 ? 'val-balance-pos' : 'val-balance-neg');
+
+        const now = new Date();
+        let label = '';
+        if (currentPeriod === 'weekly') {
+            const m = parseInt(document.getElementById('selWeekMonth')?.value) || (now.getMonth() + 1);
+            const y = parseInt(document.getElementById('selWeekYear')?.value)  || now.getFullYear();
+            const w = parseInt(document.getElementById('selWeek')?.value)      || 1;
+            const range = weekDateRange(y, m, w);
+            label = `Week ${w} · ${fmtShortDate(range.start)} – ${fmtShortDate(range.end)}, ${y}`;
+        } else if (currentPeriod === 'monthly') {
+            const m = parseInt(document.getElementById('selMonth')?.value)     || (now.getMonth() + 1);
+            const y = parseInt(document.getElementById('selMonthYear')?.value) || now.getFullYear();
+            const mName = new Date(y, m - 1, 1).toLocaleString('en-IN', { month: 'long' });
+            label = mName + ' ' + y;
+        } else {
+            const y = parseInt(document.getElementById('selYear')?.value) || now.getFullYear();
+            label = 'Year ' + y;
+        }
+        document.getElementById('periodLabel').textContent = label + (periodEntries.length === 0 ? ' (no entries found)' : '');
+    }
+
+    function setPeriod(p) {
+        currentPeriod = p;
+        ['weekly', 'monthly', 'yearly'].forEach(period => {
+            document.getElementById('tab-' + period).classList.toggle('active', period === p);
+        });
+        document.getElementById('weekPicker').style.display  = (p === 'weekly')  ? 'flex' : 'none';
+        document.getElementById('monthPicker').style.display = (p === 'monthly') ? 'flex' : 'none';
+        document.getElementById('yearPicker').style.display  = (p === 'yearly')  ? 'flex' : 'none';
+        renderPeriodStats();
+    }
+
+    function toggleHistory(entryId) {
+        const body = document.getElementById('body-' + entryId);
+        const arrow = document.getElementById('arrow-' + entryId);
+        const isOpen = body.classList.toggle('open');
+        arrow.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    // Initialize with 5 blank rows on load
+    resetForm();
+    populateYearSelectors();
+    renderPeriodStats();
+</script>
+</body>
+</html>
